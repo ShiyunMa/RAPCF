@@ -1,102 +1,153 @@
-# RAPCF Public Information
-This document summarizes the public, non-confidential experiment settings for RAPCF. Raw grid models, customer-level traces, identifiable device names, and proprietary solver files should not be published.
+# RAPCF - Test Systems and Core Module Parameters
 
-## 1. DRL Hyperparameters
-| Item | Value |
-| --- | --- |
-| seed | 22 |
-| device | cuda |
-| horizon | 96 |
-| learning rate | 1e-05 |
-| feature dimension | 64 |
-| full-day episode | True |
-| policy | MultiInputPolicy |
-| training episodes | 50000 |
-| evaluation frequency | 50 |
-| RL backend | Stable-Baselines3 + sb3-contrib |
-| feature extractor | HMPGNN-based topology encoder |
-| n_epochs | 3 |
-| gamma | 0.99 |
-| n_steps | 96 |
-| batch_size | 32 |
-| vf_coef | 0.7 |
-| ent_coef | 0.003 |
-| gae_lambda | 0.98 |
-| clip_range | 0.15 |
-| target_kl | 0.01 |
-| max_grad_norm | 0.5 |
-| normalize_advantage | True |
+## 1. Basic System Configuration
+| Shared Parameter                                               |   Value    |
+| :------------------------------------------------------------- | :--------: |
+| Dispatch interval                                              |  15(min)   |
+| Decision steps                                                 |     96     |
+| Minimum interval between operations of the same switch         |  20 (5h)   |
 
-## 2. Shaoxing real-world distribution system Summary
-| Item | Count / Value |
-| --- | --- |
-| AC lines | 25 |
-| feeders | 21 |
-| transformers | 11 |
-| PV units | 2 |
-| BESS units | 4 |
-| DR resources | 3 |
-| tie switches | 15 |
-| sectionalizing switches | 48 |
-| total switch controls | 63 |
-| valid switch-pair candidates | 161 |
-| operating samples | 5844 |
-| train / test split | 5760 / 84 |
-| feature cache files | 5844 |
+| System Parameter            |   IEEE33-BusSystem    |     Shaoxing System     |
+| :-------------------------- | :-------------------: | :----------------------:|
+| Graph nodes                 |          35           |          34,829         |
+| Monitored main transformers |           1           |             5           |
+| Main transformer (kV)       |         12.66         |         10.5/6.3        |
+| Control voltage (p.u.)      |       0.90-1.10       |        0.95-1.05        |
+| Tie switches                |           5           |            15           |
+| Sectionalizing switches     |           5           |            48           |
+| Photovoltaic units          |           3           |             2           |
+| Energy storage units        |           2           |             3           |
+| DR units                    |           3           |             4           |
 
-Control-resource limits:
-| Resource | Public parameters |
-| --- | --- |
-| BESS | soc_init=0.5, soc_min=0.15, soc_max=0.9, eta_ch=0.95, eta_dis=0.95, p_max=0.3 p.u. |
-| DR | p_max=1.0, e_shift_max=1.0, min_step=4 |
-| PV | p_max=2.5 |
-| time interval | 0.25 h |
-| voltage limit | [0.95, 1.05] p.u. |
-| line active-power limit | 1.0 p.u. |
+| Shared Constraint                                       |   Value    |
+| :------------------------------------------------------ | :--------: |
+| Allowable SOC range                                     |  10%-90%   |
+| Charging/Discharging efficiency                         |  95%/95%   |
+| Allowable end-of-day SOC deviation from the initial SOC |   $\pm5$   |
+| Minimum DR duration                                     |   4 (1h)   |
+| PV curtailment ratio range                              |  0%-100%   |
+| Maximum change in curtailment ratio per step            |     10     |
 
-## 3. Core Model Architecture
-| Module | Public architecture |
-| --- | --- |
-| HMPGNN node encoder | Linear(9,64)-ReLU-Linear(64,64) |
-| HMPGNN edge encoder | Linear(8,64)-ReLU-Linear(64,64) |
-| message passing | 2 layers, mean aggregation |
-| message MLP | Linear(192,64)-ReLU-Linear(64,64)-ReLU |
-| update MLP | Linear(128,64)-ReLU-Linear(64,64) |
-| graph pooling | mean pooling over nodes |
-| SB3 feature output | 64 dimensions |
-| RGNN readout | edge readout with 5-step risk output including current step and four future steps |
+| Resource Parameter                                     | IEEE33-Bus System | Shaoxing System |
+| :----------------------------------------------------- | :---------------: | :-------------: |
+| Total storage power (MW)                               |       0.600       |      1.779      |
+| Total storage capacity (MWh)                           |       0.900       |      3.563      |
+| Total DR adjustment power (MW)                         |    $\pm0.900$     |   $\pm1.260$    |
+| Total DR energy budget (MWh)                           |       1.350       |      1.260      |
+| Combined rated absorption power of storage and DR (MW) |       1.500       |      3.039      |
+| Initial state of charge (SOC) of storage               |        20%        |       50%       |
 
-## 4. Reward Decomposition
-The implementation reward is an expanded normalized form of Eq. (3), where each term maps to safety/economic/proactive components.
 
-Step reward weights:
-| Term | Weight |
-| --- | --- |
-| rev_mitigation | 1.0 |
-| voltage | 5.0 |
-| overflow | 5.0 |
-| island_addition | 5.0 |
-| loop_addition | 5.0 |
-| outage_addition | 5.0 |
-| action_eco | 0.01 |
-| switch_action | 2 |
-| bess_action | 0.1 |
-| dr_action | 0.1 |
-| Pv_action | 0.2 |
-| act_pro | 0.5 |
-| solved_step | 0.01 |
+## 2. RPF Risk Prediction Module
+### 2.1. Load Forecast
+The forecast steps $h=1,2,3,4$ correspond to forecast horizons of $15$, $30$, $45$, and $60\mathrm{min}$, respectively. The error magnitude at each step is given by
 
-Daily reward weights:
-| Term | Weight |
-| --- | --- |
-| total_mitigation | 1.0 |
-| total_safety | 1.0 |
+$$
+\sigma(h)=\min\left(\sigma_{1}h^{0.5},\,\sigma_{\max}\right)
+$$
 
-All reward terms are normalized before weighted aggregation. In addition, each step reward is divided by 96, corresponding to the number of dispatch intervals in a full-day episode, so that the accumulated episode reward can be expressed on a normalized daily scale.
+| Error Parameter                               |     IEEE33-Bus System     |      Shaoxing System      |
+| :-------------------------------------------- | :-----------------------: | :-----------------------: |
+| Training and validation sets                  |           0.04            | 0, 0.05, 0.10, 0.15, 0.20 |
+| Baseline test set with seen topologies        |           0.04            | 0, 0.05, 0.10, 0.15, 0.20 |
+| Test set with unseen topologies               |           0.04            | 0, 0.05, 0.10, 0.15, 0.20 |
+| Test set with unseen error levels             | 0, 0.05, 0.10, 0.15, 0.20 |        0.02, 0.22         |
+| First-order autoregressive coefficient $\phi$ |  PV (0.75), load (0.90)   |           0.90            |
+| Spatial correlation coefficient $\rho$        |  PV (0.80), load (0.50)   |           0.50            |
 
-## 5. Information Not Recommended for Public Release
-- Raw `.etext` grid model files.
-- Customer-level load traces or identifiable customer/resource names.
-- Raw Excel/JSON files containing true device IDs, geographical information, or operation-sensitive topology details.
-- Proprietary power-flow solver binaries or licensed interfaces.
-- Any data that can identify a real feeder, transformer, switch, customer, or dispatch strategy.
+### 2.2. Risk Prediction Network
+The main model combines a heterogeneous message-passing graph neural network (HMPGNN) with an edge readout network (RGNN). 
+The baseline models use CGNN, MLP, and LSTM encoders. T
+he two ablation experiments remove heterogeneous modeling and edge feature encoding, respectively.
+
+| Network Parameter                    |      Value      |
+| :----------------------------------- | :-------------: |
+| History window /prediction window    |       4/4       |
+| Shared node encoder                  |  8 -> 64 -> 64  |
+| Shared edge encoder                  |  4 -> 64 -> 64  |
+| Extended edge feature encoder        |  1 -> 64 -> 64  |
+| Message-passing layers               |        2        |
+| Message network                      | 192 -> 64 -> 64 |
+| Node update network                  | 192 -> 64 -> 64 |
+| Edge readout network                 | 192 -> 64 -> 4  |
+| Risk scaling factor $\chi$         |        5        |
+
+### 2.3. Prediction Model Training
+| Training Parameter                      |                       Value                       |
+| :-------------------------------------- | :-----------------------------------------------: |
+| Optimization method                     | Joint training of the encoder and readout network |
+| Loss function                           |             Mean squared error (MSE)              |
+| Optimizer                               |                       Adam                        |
+| Initial learning rate                   |                       0.001                       |
+| Learning rate schedule                  |                 Cosine annealing                  |
+| Minimum learning rate                   |                      0.00001                      |
+| Maximum gradient norm                   |                        1.0                        |
+| Batch size                              |                        128                        |
+| Maximum training epochs                 |                        60                         |
+| Early stopping patience (epochs)        |                        15                         |
+
+## 3. Reinforcement Learning Module
+### 3.1. Training Hyperparameters
+| MaskablePPO Parameter                                  |   Value    |
+| :----------------------------------------------------- | :--------: |
+| Learning rate                                          |   0.0003   |
+| Discount factor                                        |    0.99    |
+| Generalized advantage estimation coefficient           |    0.95    |
+| Policy clipping coefficient                            |    0.20    |
+| Minibatch size                                         |     64     |
+| Optimization epochs per rollout                        |     10     |
+| Value loss coefficient                                 |    0.50    |
+| Entropy regularization coefficient                     |    0.10    |
+| Maximum gradient norm                                  |    0.50    |
+
+### 3.2. Reward Function
+$$
+R_t=r_{\mathrm{rev},t}
++\lambda_{\mathrm{safe}}r_{\mathrm{safe},t}
++\lambda_{\mathrm{eco}}r_{\mathrm{eco},t}
++\lambda_{\mathrm{pro}}r_{\mathrm{pro},t}
++r_{\mathrm{end},t}
+$$
+
+| Shared Reward Parameter                                           |          Value           |
+| :---------------------------------------------------------------- | :----------------------: |
+| Safety/economic/proactive weights                                 |       5.0/0.1/0.5        |
+| Discount factor for proactive benefits                            |           0.9            |
+| Normalization base for island and loop counts                     |            1             |
+| Normalization base for storage, DR, and curtailed PV energy       |            1             |
+| Normalization base for the number of switching operations         |            10            |
+| Switching/storage/DR/PV curtailment cost coefficients             |    1.0/0.06/0.14/0.56    |
+| Penalty coefficients for SOC/DR energy limit violations           |          10/10           |
+| Compliance threshold for the end-of-day reward                    |           90%            |
+| Reward for power flow nonconvergence                              |           -25            |
+| Normalization base for loading ratio violations                   |           1.0            |
+| Normalization base for voltage violations                         |           1.0            |
+
+
+## 4. Other Experimental Settings
+### 4.1. Risk Thresholds and Classification
+$B_{\mathrm{trans}}$ denotes the permissible reverse power, $B_{\mathrm{res}}$ denotes the power limit accounting for the absorption capacity of local resources, and $B_{\mathrm{vol}}$ denotes the reverse power threshold associated with voltage risk. 
+The voltage risk analysis uses $1.05\mathrm{p.u.}$ as the overvoltage threshold. 
+In the IEEE33-bus system, the voltage risk threshold lies below the local absorption capacity limit, so the attainable risk levels are L1, L2, and L4. All four levels are attainable in the Shaoxing system.
+
+| Risk Threshold (MW)          | IEEE33-Bus System | Shaoxing System |
+| :--------------------------- | :---------------: | :-------------: |
+| $B_{\mathrm{trans}}$         |      0.8000       |     0.9000      |
+| $B_{\mathrm{res}}$           |      1.5000       |     3.0390      |
+| $B_{\mathrm{vol}}$           |      1.0250       |     9.2200      |
+
+| Risk Level         |                                 Classification Rule                                 |
+| :----------------- | :---------------------------------------------------------------------------------: |
+| L1                 |                 $P < B_{\mathrm{trans}}$ and $P < B_{\mathrm{vol}}$                 |
+| L2                 | $P < B_{\mathrm{res}}$ and ($P \ge B_{\mathrm{trans}}$ or $P \ge B_{\mathrm{vol}}$) |
+| L3                 |                 $P \ge B_{\mathrm{res}}$ and $P < B_{\mathrm{vol}}$                 |
+| L4                 |                $P \ge B_{\mathrm{res}}$ and $P \ge B_{\mathrm{vol}}$                |
+
+### 4.2. Random Seeds
+| Statistics                             | IEEE33-Bus System | Shaoxing System |
+| :------------------------------------- | :---------------: | :-------------: |
+| Prediction model training seeds        |       11-20       |      11-15      |
+| Reinforcement learning training seeds  |       11-20       |      11-15      |
+| Repetitions for multi-seed comparisons |        10         |        5        |
+
+
