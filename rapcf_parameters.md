@@ -193,6 +193,7 @@ $`E_{\mathrm{pv},d}`$: daily curtailed PV energy, in MWh.
 $`E_{\mathrm{be},d}`$: daily storage throughput, in MWh.  
 $`E_{\mathrm{dr},d}`$: daily DR throughput, in MWh.  
 $`N_{\mathrm{sw},d}`$: daily number of individual switch state changes.  
+$`C_d`$: daily normalized control cost, given by the expression inside the test-day average in the Control cost definition.  
 $`\mathcal{V}_{d,t}`$: set of nodes included in the voltage evaluation at step $`t`$.  
 $`V_{i,d,t}`$: voltage magnitude at evaluated node $`i`$.  
 $`V_{i,\min}`$: lower voltage limit from the corresponding run configuration or network model.  
@@ -212,3 +213,5 @@ $`\nu_{i,d,t}=\max(V_{i,d,t}-V_{i,\max},0)+\max(V_{i,\min}-V_{i,d,t},0)`$: volta
 | DR adjustment energy   |    MWh     | $`\displaystyle\langle E_{\mathrm{dr},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{dr},d}=\sum_t\sum_j\lvert P^{\mathrm{dr}}_{j,d,t}\rvert\Delta t`$                                                                                                            |
 | Switching operations   | operations | $`\displaystyle\langle N_{\mathrm{sw},d}\rangle_{\mathcal{D}},\quad N_{\mathrm{sw},d}=\sum_tN^{\mathrm{sw}}_{d,t}`$                                                                                                                                         |
 | Daily cumulative voltage violation magnitude |    p.u.    | $`\displaystyle\left\langle\sum_t\sum_{i\in\mathcal{V}_{d,t}}\nu_{i,d,t}\right\rangle_{\mathcal{D}}`$. |
+| Decision-plan evaluation index | dimensionless | $`\displaystyle\bar J=\left\langle\sum_{t=1}^{T}\frac{\max(R^{\mathrm{c}}_{d,t}-B_{\mathrm{trans}},0)}{2.5\mathrm{MW}}+5\sum_{t=1}^{T}\sum_{i\in\mathcal{V}_{d,t}}\frac{\nu_{i,d,t}}{1\mathrm{p.u.}}+0.1C_d\right\rangle_{\mathcal{D}}`$. Lower is better. |
+
