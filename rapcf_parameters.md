@@ -167,47 +167,48 @@ Topology membership follows the saved predictor partition.
 
 
 ### 4.4. Evaluation Metrics
-$\mathcal{D}$: set of evaluated test dataset, indexed by $d$.  
-$N_s$: number of prediction samples, indexed by $s$.  
-$T=96$: number of daily decision, indexed by $t$.  
-$H=4$: number of forecast steps, indexed by $h$.  
-$\Delta t=0.25\mathrm{h}$: duration of one decision step.  
-$\langle X_d\rangle_{\mathcal{D}}=\lvert\mathcal{D}\rvert^{-1}\sum_{d\in\mathcal{D}}X_d$: average of a daily metric over the evaluated test dataset.  
-$R_{s,h}$: true aggregate RPF at forecast step $h$ of sample $s$, in MW.  
-$\hat{R}_{s,h}$: predicted aggregate RPF at forecast step $h$ of sample $s$, in MW.  
-$R^{\mathrm{nc}}_{d,t}$: aggregate RPF without control, in MW.  
-$R^{\mathrm{c}}_{d,t}$: aggregate RPF after control, in MW.  
-$L_{s,h}$: true risk level determined using the thresholds saved in the evaluation protocol.  
-$\hat{L}_{s,h}$: predicted risk level determined using the same thresholds.  
-$B_{\mathrm{trans}}$: permissible reverse-power threshold, in MW.  
-$\epsilon_R=10^{-6}\mathrm{MW}$: numerical tolerance for the interval-based RPF prevention calculation.  
-$v_{d,t}$: indicator that the action is executed and its resulting power flow converges.  
-$\mathbb{I}(\cdot)$: indicator equal to one when its condition is true and zero otherwise.  
-$P^{\mathrm{mppt}}_{j,d,t}$: available PV power of unit $j$ before curtailment, in MW.  
-$P^{\mathrm{pv}}_{j,d,t}$: actual PV power of unit $j$ after curtailment, in MW.  
-$P^{\mathrm{be}}_{j,d,t}$: charging/discharging power of storage unit $j$, in MW.  
-$P^{\mathrm{dr}}_{j,d,t}$: adjustment power of DR unit $j$, in MW.  
-$N^{\mathrm{sw}}_{d,t}$: number of individual switch state changes at step $t$.  
-$E_{\mathrm{pv},d}$: daily curtailed PV energy, in MWh.  
-$E_{\mathrm{be},d}$: daily storage throughput, in MWh.  
-$E_{\mathrm{dr},d}$: daily DR throughput, in MWh.  
-$N_{\mathrm{sw},d}$: daily number of individual switch state changes.  
-$\mathcal{V}_{d,t}$: set of nodes included in the voltage evaluation at step $t$.  
-$V_{i,d,t}$: voltage magnitude at evaluated node $i$.  
-$V_{i,\min}$: lower voltage limit from the corresponding run configuration or network model.  
-$V_{i,\max}$: upper voltage limit from the corresponding run configuration or network model.  
-$\nu_{i,d,t}=\mathbb{I}(V_{i,d,t}<V_{i,\min}\lor V_{i,d,t}>V_{i,\max})$: indicator of a node-voltage violation.
 
-| Metric                   |     Unit     | Definition                                                                                                                                                                                                                                                  |
-| :----------------------- | :----------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MAE                      |      MW      | $\displaystyle\frac{1}{N_sH}\sum_s\sum_h\lvert\hat{R}_{s,h}-R_{s,h}\rvert$                                                                                                                                                                                  |
-| RMSE                     |      MW      | $\displaystyle\sqrt{\frac{1}{N_sH}\sum_s\sum_h(\hat{R}_{s,h}-R_{s,h})^2}$                                                                                                                                                                                   |
-| Risk-level accuracy      |      %       | $\displaystyle\frac{100}{N_sH}\sum_s\sum_h\mathbb{I}(\hat{L}_{s,h}=L_{s,h})$                                                                                                                                                                                |
-| RPF peak                 |      MW      | $\displaystyle\left\langle\max_t R^{\mathrm{c}}_{d,t}\right\rangle_{\mathcal{D}}$                                                                                                                                                                           |
-| RPF prevention rate      |      %       | $\displaystyle100\frac{\sum_d\sum_t\mathbb{I}(R^{\mathrm{nc}}_{d,t}>B_{\mathrm{trans}}+\epsilon_R)\mathbb{I}(R^{\mathrm{c}}_{d,t}\le B_{\mathrm{trans}}+\epsilon_R)v_{d,t}}{\sum_d\sum_t\mathbb{I}(R^{\mathrm{nc}}_{d,t}>B_{\mathrm{trans}}+\epsilon_R)}$   |
-| Control cost             |              | $\displaystyle\left\langle\frac{N_{\mathrm{sw},d}}{10}+0.06\frac{E_{\mathrm{be},d}}{1\mathrm{MWh}}+0.14\frac{E_{\mathrm{dr},d}}{1\mathrm{MWh}}+0.56\frac{E_{\mathrm{pv},d}}{1\mathrm{MWh}}\right\rangle_{\mathcal{D}}$                                      |
-| PV curtailment energy    |     MWh      | $\displaystyle\langle E_{\mathrm{pv},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{pv},d}=\sum_t\sum_j(P^{\mathrm{mppt}}_{j,d,t}-P^{\mathrm{pv}}_{j,d,t})\Delta t$                                                                                               |
-| Storage throughput       |     MWh      | $\displaystyle\langle E_{\mathrm{be},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{be},d}=\sum_t\sum_j\lvert P^{\mathrm{be}}_{j,d,t}\rvert\Delta t$                                                                                                              |
-| DR adjustment energy     |     MWh      | $\displaystyle\langle E_{\mathrm{dr},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{dr},d}=\sum_t\sum_j\lvert P^{\mathrm{dr}}_{j,d,t}\rvert\Delta t$                                                                                                              |
-| Switching operations     |  operations  | $\displaystyle\langle N_{\mathrm{sw},d}\rangle_{\mathcal{D}},\quad N_{\mathrm{sw},d}=\sum_tN^{\mathrm{sw}}_{d,t}$                                                                                                                                           |
-| Voltage violation rate   |      %       | $\displaystyle100\frac{\sum_d\sum_t\sum_{i\in\mathcal{V}_{d,t}}\nu_{i,d,t}}{\sum_d\sum_t\lvert\mathcal{V}_{d,t}\rvert}$.                                                                                                                                    |
+$`\mathcal{D}`$: set of evaluated test dataset, indexed by $`d`$.  
+$`N_s`$: number of prediction samples, indexed by $`s`$.  
+$`T=96`$: number of daily decision, indexed by $`t`$.  
+$`H=4`$: number of forecast steps, indexed by $`h`$.  
+$`\Delta t=0.25\mathrm{h}`$: duration of one decision step.  
+$`\langle X_d\rangle_{\mathcal{D}}=\lvert\mathcal{D}\rvert^{-1}\sum_{d\in\mathcal{D}}X_d`$: average of a daily metric over the evaluated test dataset.  
+$`R_{s,h}`$: true aggregate RPF at forecast step $`h`$ of sample $`s`$, in MW.  
+$`\hat{R}_{s,h}`$: predicted aggregate RPF at forecast step $`h`$ of sample $`s`$, in MW.  
+$`R^{\mathrm{nc}}_{d,t}`$: aggregate RPF without control, in MW.  
+$`R^{\mathrm{c}}_{d,t}`$: aggregate RPF after control, in MW.  
+$`L_{s,h}`$: true risk level determined using the thresholds saved in the evaluation protocol.  
+$`\hat{L}_{s,h}`$: predicted risk level determined using the same thresholds.  
+$`B_{\mathrm{trans}}`$: permissible reverse-power threshold, in MW.  
+$`\epsilon_R=10^{-6}\mathrm{MW}`$: numerical tolerance for the interval-based RPF prevention calculation.  
+$`v_{d,t}`$: indicator that the action is executed and its resulting power flow converges.  
+$`\mathbb{I}(\cdot)`$: indicator equal to one when its condition is true and zero otherwise.  
+$`P^{\mathrm{mppt}}_{j,d,t}`$: available PV power of unit $`j`$ before curtailment, in MW.  
+$`P^{\mathrm{pv}}_{j,d,t}`$: actual PV power of unit $`j`$ after curtailment, in MW.  
+$`P^{\mathrm{be}}_{j,d,t}`$: charging/discharging power of storage unit $`j`$, in MW.  
+$`P^{\mathrm{dr}}_{j,d,t}`$: adjustment power of DR unit $`j`$, in MW.  
+$`N^{\mathrm{sw}}_{d,t}`$: number of individual switch state changes at step $`t`$.  
+$`E_{\mathrm{pv},d}`$: daily curtailed PV energy, in MWh.  
+$`E_{\mathrm{be},d}`$: daily storage throughput, in MWh.  
+$`E_{\mathrm{dr},d}`$: daily DR throughput, in MWh.  
+$`N_{\mathrm{sw},d}`$: daily number of individual switch state changes.  
+$`\mathcal{V}_{d,t}`$: set of nodes included in the voltage evaluation at step $`t`$.  
+$`V_{i,d,t}`$: voltage magnitude at evaluated node $`i`$.  
+$`V_{i,\min}`$: lower voltage limit from the corresponding run configuration or network model.  
+$`V_{i,\max}`$: upper voltage limit from the corresponding run configuration or network model.  
+$`\nu_{i,d,t}=\mathbb{I}(V_{i,d,t}<V_{i,\min}\lor V_{i,d,t}>V_{i,\max})`$: indicator of a node-voltage violation.
+
+| Metric                 |    Unit    | Definition                                                                                                                                                                                                                                                  |
+| :--------------------- | :--------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MAE                    |     MW     | $`\displaystyle\frac{1}{N_sH}\sum_s\sum_h\lvert\hat{R}_{s,h}-R_{s,h}\rvert`$                                                                                                                                                                                |
+| RMSE                   |     MW     | $`\displaystyle\sqrt{\frac{1}{N_sH}\sum_s\sum_h(\hat{R}_{s,h}-R_{s,h})^2}`$                                                                                                                                                                                 |
+| Risk-level accuracy    |     %      | $`\displaystyle\frac{100}{N_sH}\sum_s\sum_h\mathbb{I}(\hat{L}_{s,h}=L_{s,h})`$                                                                                                                                                                              |
+| RPF peak               |     MW     | $`\displaystyle\left\langle\max_t R^{\mathrm{c}}_{d,t}\right\rangle_{\mathcal{D}}`$                                                                                                                                                                         |
+| RPF prevention rate    |     %      | $`\displaystyle100\frac{\sum_d\sum_t\mathbb{I}(R^{\mathrm{nc}}_{d,t}>B_{\mathrm{trans}}+\epsilon_R)\mathbb{I}(R^{\mathrm{c}}_{d,t}\le B_{\mathrm{trans}}+\epsilon_R)v_{d,t}}{\sum_d\sum_t\mathbb{I}(R^{\mathrm{nc}}_{d,t}>B_{\mathrm{trans}}+\epsilon_R)}`$ |
+| Control cost           |            | $`\displaystyle\left\langle\frac{N_{\mathrm{sw},d}}{10}+0.06\frac{E_{\mathrm{be},d}}{1\mathrm{MWh}}+0.14\frac{E_{\mathrm{dr},d}}{1\mathrm{MWh}}+0.56\frac{E_{\mathrm{pv},d}}{1\mathrm{MWh}}\right\rangle_{\mathcal{D}}`$                                    |
+| PV curtailment energy  |    MWh     | $`\displaystyle\langle E_{\mathrm{pv},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{pv},d}=\sum_t\sum_j(P^{\mathrm{mppt}}_{j,d,t}-P^{\mathrm{pv}}_{j,d,t})\Delta t`$                                                                                             |
+| Storage throughput     |    MWh     | $`\displaystyle\langle E_{\mathrm{be},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{be},d}=\sum_t\sum_j\lvert P^{\mathrm{be}}_{j,d,t}\rvert\Delta t`$                                                                                                            |
+| DR adjustment energy   |    MWh     | $`\displaystyle\langle E_{\mathrm{dr},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{dr},d}=\sum_t\sum_j\lvert P^{\mathrm{dr}}_{j,d,t}\rvert\Delta t`$                                                                                                            |
+| Switching operations   | operations | $`\displaystyle\langle N_{\mathrm{sw},d}\rangle_{\mathcal{D}},\quad N_{\mathrm{sw},d}=\sum_tN^{\mathrm{sw}}_{d,t}`$                                                                                                                                         |
+| Voltage violation rate |     %      | $`\displaystyle100\frac{\sum_d\sum_t\sum_{i\in\mathcal{V}_{d,t}}\nu_{i,d,t}}{\sum_d\sum_t\lvert\mathcal{V}_{d,t}\rvert}`$.                                                                                                                                  |
