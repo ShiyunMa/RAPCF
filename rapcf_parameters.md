@@ -197,7 +197,7 @@ $`\mathcal{V}_{d,t}`$: set of nodes included in the voltage evaluation at step $
 $`V_{i,d,t}`$: voltage magnitude at evaluated node $`i`$.  
 $`V_{i,\min}`$: lower voltage limit from the corresponding run configuration or network model.  
 $`V_{i,\max}`$: upper voltage limit from the corresponding run configuration or network model.  
-$`\nu_{i,d,t}=\mathbb{I}(V_{i,d,t}<V_{i,\min}\lor V_{i,d,t}>V_{i,\max})`$: indicator of a node-voltage violation.
+$`\nu_{i,d,t}=\max(V_{i,d,t}-V_{i,\max},0)+\max(V_{i,\min}-V_{i,d,t},0)`$: voltage violation magnitude at evaluated node $`i`$, in p.u.
 
 | Metric                 |    Unit    | Definition                                                                                                                                                                                                                                                  |
 | :--------------------- | :--------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -211,4 +211,4 @@ $`\nu_{i,d,t}=\mathbb{I}(V_{i,d,t}<V_{i,\min}\lor V_{i,d,t}>V_{i,\max})`$: indic
 | Storage throughput     |    MWh     | $`\displaystyle\langle E_{\mathrm{be},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{be},d}=\sum_t\sum_j\lvert P^{\mathrm{be}}_{j,d,t}\rvert\Delta t`$                                                                                                            |
 | DR adjustment energy   |    MWh     | $`\displaystyle\langle E_{\mathrm{dr},d}\rangle_{\mathcal{D}},\quad E_{\mathrm{dr},d}=\sum_t\sum_j\lvert P^{\mathrm{dr}}_{j,d,t}\rvert\Delta t`$                                                                                                            |
 | Switching operations   | operations | $`\displaystyle\langle N_{\mathrm{sw},d}\rangle_{\mathcal{D}},\quad N_{\mathrm{sw},d}=\sum_tN^{\mathrm{sw}}_{d,t}`$                                                                                                                                         |
-| Voltage violation rate |     %      | $`\displaystyle100\frac{\sum_d\sum_t\sum_{i\in\mathcal{V}_{d,t}}\nu_{i,d,t}}{\sum_d\sum_t\lvert\mathcal{V}_{d,t}\rvert}`$.                                                                                                                                  |
+| Daily cumulative voltage violation magnitude |    p.u.    | $`\displaystyle\left\langle\sum_t\sum_{i\in\mathcal{V}_{d,t}}\nu_{i,d,t}\right\rangle_{\mathcal{D}}`$. |
