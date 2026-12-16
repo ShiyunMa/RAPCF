@@ -9,12 +9,13 @@
 
 | System Parameter            |   IEEE33-BusSystem    |     Shaoxing System     |
 | :-------------------------- | :-------------------: | :----------------------:|
-| Graph nodes                 |          35           |          34,829         |
+| GNN nodes                   |          35           |          3,629          |
 | Monitored main transformers |           1           |             5           |
 | Main transformer (kV)       |         12.66         |         10.5/6.3        |
 | Control voltage (p.u.)      |       0.90-1.10       |        0.95-1.05        |
 | Tie switches                |           5           |            15           |
 | Sectionalizing switches     |           5           |            48           |
+| Switching pairs (open/close) |          90           |          3,906          |
 | Photovoltaic units          |           3           |             2           |
 | Energy storage units        |           2           |             3           |
 | DR units                    |           3           |             4           |
